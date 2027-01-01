@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#101827">
+<title>САЛИХ — Склад</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#0b1220;
+ color:#f1f5f9;
+ font-family:Arial,sans-serif;
+ padding-bottom:85px
+}
+header{
+ background:#111c2e;
+ padding:20px 16px;
+ border-bottom:1px solid #263449;
+ position:sticky;top:0;z-index:5
+}
+header h2{margin:0;color:#38bdf8;font-size:23px}
+header small{color:#94a3b8}
+main{padding:15px;max-width:650px;margin:auto}
+h3{font-size:18px;margin:20px 0 12px}
+.grid{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:12px
+}
+.card{
+ background:#172438;
+ border:1px solid #263b55;
+ border-radius:15px;
+ padding:16px;
+ margin-bottom:12px
+}
+.card strong{font-size:23px;display:block;margin-top:8px}
+.card small{color:#9caec4}
+.blue{color:#38bdf8}
+.green{color:#4ade80}
+.orange{color:#fb923c}
+.red{color:#fb7185}
+button{
+ border:0;border-radius:10px;
+ padding:12px 15px;
+ background:#0284c7;color:white;
+ font-size:14px;font-weight:bold;
+ cursor:pointer
+}
+button:active{opacity:.75}
+.btn2{background:#263b55}
+.btnred{background:#be3455}
+.btnsmall{padding:8px 10px;margin:3px}
+input,select,textarea{
+ width:100%;padding:13px;
+ margin:6px 0 12px;
+ border:1px solid #33465f;
+ border-radius:10px;
+ background:#101c2d;
+ color:white;font-size:15px
+}
+label{font-size:13px;color:#aabbd0}
+.row{
+ display:flex;gap:8px;align-items:center;
+ flex-wrap:wrap
+}
+.row button{flex:1}
+.item{
+ background:#172438;
+ padding:14px;
+ border-radius:12px;
+ margin-bottom:10px;
+ border:1px solid #263b55
+}
+.item-title{font-weight:bold;font-size:16px}
+.muted{color:#94a3b8;font-size:12px}
+.nav{
+ position:fixed;bottom:0;left:0;right:0;
+ background:#111c2e;
+ display:flex;justify-content:space-around;
+ padding:9px 2px;
+ border-top:1px solid #263449;
+ z-index:10
+}
+.nav button{
+ background:transparent;color:#a9bbd0;
+ padding:9px 4px;font-size:11px;
+ flex:1
+}
+.nav button.active{color:#38bdf8}
+.page{display:none}
+.page.active{display:block}
+.hidden{display:none!important}
+hr{border:0;border-top:1px solid #304158;margin:15px 0}
+.empty{text-align:center;padding:30px;color:#8294aa}
+.badge{
+ display:inline-block;background:#263b55;
+ border-radius:7px;padding:5px 8px;
+ font-size:11px;color:#bae6fd
+}
+</style>
+</head>
+<body>
+
+<header>
+ <h2>САЛИХ — СКЛАД</h2>
+ <small>Управление складом продукции</small>
+</header>
+
+<main>
+
+<section id="home" class="page active">
+ <h3>Главная панель</h3>
+ <div class="grid">
+  <div class="card">
+   <small>Всего товаров</small>
+   <strong class="blue" id="totalProducts">0</strong>
+  </div>
+  <div class="card">
+   <small>Общий остаток</small>
+   <strong class="green" id="totalStock">0</strong>
+  </div>
+  <div class="card">
+   <small>Основной склад</small>
+   <strong id="mainStock">0</strong>
+  </div>
+  <div class="card">
+   <small>Заморозки</small>
+   <strong id="frozenStock">0</strong>
+  </div>
+ </div>
+
+ <h3>Быстрые действия</h3>
+ <div class="grid">
+  <button onclick="showPage('products')">＋ Товары</button>
+  <button onclick="showPage('operations')">＋ Операция</button>
+  <button onclick="showPage('history')">История</button>
+  <button onclick="showPage('reports')">Отчёты</button>
+ </div>
+
+ <h3>Последние операции</h3>
+ <div id="homeHistory"></div>
+</section>
+
+<section id="products" class="page">
+ <h3>Товары</h3>
+ <button onclick="openProductForm()">＋ Добавить товар</button>
+ <input id="productSearch" placeholder="Поиск товара..."
+ oninput="renderProducts()">
+ <div id="productList"></div>
+
+ <div id="productForm" class="card hidden">
+  <h3 id="productFormTitle">Новый товар</h3>
+  <input id="pName" placeholder="Название товара">
+  <label>Единица измерения</label>
+  <select id="pUnit">
+   <option value="кг">Килограммы (кг)</option>
+   <option value="шт">Штуки (шт.)</option>
+   <option value="уп">Упаковки (уп.)</option>
+  </select>
+  <label>Цена закупки</label>
+  <input id="pPrice" type="number" min="0" placeholder="Цена">
+  <label>Начальный склад</label>
+  <select id="pWarehouse">
+   <option value="main">Основной склад</option>
+   <option value="frozen">Заморозки</option>
+  </select>
+  <label>Начальное количество</label>
+  <input id="pQty" type="number" min="0" step="0.01" value="0">
+  <div class="row">
+   <button onclick="saveProduct()">Сохранить</button>
+   <button class="btn2" onclick="closeProductForm()">Отмена</button>
+  </div>
+ </div>
+</section>
+
+<section id="operations" class="page">
+ <h3>Складские операции</h3>
+ <div class="card">
+  <label>Тип операции</label>
+  <select id="opType" onchange="updateOperationForm()">
+   <option value="income">Приход товара</option>
+   <option value="expense">Расход товара</option>
+   <option value="transfer">Перемещение</option>
+   <option value="return">Возврат товара</option>
+   <option value="writeoff">Списание</option>
+  </select>
+
+  <label>Товар</label>
+  <select id="opProduct"></select>
+
+  <label>Количество</label>
+  <input id="opQty" type="number" min="0.01" step="0.01" placeholder="Количество">
+
+  <label>Склад</label>
+  <select id="opWarehouse">
+   <option value="main">Основной склад</option>
+   <option value="frozen">Заморозки</option>
+  </select>
+
+  <div id="transferBox" class="hidden">
+   <label>Куда переместить</label>
+   <select id="opDestination">
+    <option value="frozen">Заморозки</option>
+    <option value="main">Основной склад</option>
+   </select>
+  </div>
+
+  <label>Комментарий</label>
+  <textarea id="opNote" rows="2" placeholder="Примечание (необязательно)"></textarea>
+  <button style="width:100%" onclick="saveOperation()">Сохранить операцию</button>
+ </div>
+</section>
+
+<section id="history" class="page">
+ <h3>История операций</h3>
+ <input id="historySearch" placeholder="Поиск в истории..." oninput="renderHistory()">
+ <div id="historyList"></div>
+</section>
+
+<section id="reports" class="page">
+ <h3>Отчёты</h3>
+ <div id="reportContent"></div>
+ <button onclick="exportCSV()">Экспорт в Excel</button>
+ <button class="btn2" onclick="backupData()">Резервная копия</button>
+ <button class="btn2" onclick="document.getElementById('restoreFile').click()">Восстановить данные</button>
+ <input id="restoreFile" type="file" accept=".json" class="hidden" onchange="restoreData(event)">
+</section>
+
+</main>
+
+<nav class="nav">
+ <button class="active" onclick="showPage('home',this)">⌂<br>Главная</button>
+ <button onclick="showPage('products',this)">▣<br>Товары</button>
+ <button onclick="showPage('operations',this)">＋<br>Операции</button>
+ <button onclick="showPage('history',this)">◷<br>История</button>
+ <button onclick="showPage('reports',this)">▤<br>Отчёты</button>
+</nav><script>
+const DB_KEY="SALIH_WAREHOUSE_V1";
+
+let products=JSON.parse(localStorage.getItem(DB_KEY+"_products")||"[]");
+let history=JSON.parse(localStorage.getItem(DB_KEY+"_history")||"[]");
+let editId=null;
+
+function saveDB(){
+ localStorage.setItem(DB_KEY+"_products",JSON.stringify(products));
+ localStorage.setItem(DB_KEY+"_history",JSON.stringify(history));
+}
+
+function uid(){
+ return Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+}
+
+function showPage(page,btn){
+ document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+ document.getElementById(page).classList.add("active");
+ document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));
+ if(btn)btn.classList.add("active");
+ else{
+  document.querySelectorAll(".nav button").forEach(x=>{
+   if(x.getAttribute("onclick").includes("'"+page+"'"))x.classList.add("active");
+  });
+ }
+ refresh();
+}
+
+function openProductForm(id=null){
+ editId=id;
+ const form=document.getElementById("productForm");
+ form.classList.remove("hidden");
+ document.getElementById("productFormTitle").textContent=id?"Редактировать товар":"Новый товар";
+ if(id){
+  const p=products.find(x=>x.id===id);
+  if(!p)return;
+  pName.value=p.name;
+  pUnit.value=p.unit;
+  pPrice.value=p.price;
+  pWarehouse.value=p.warehouse;
+  pQty.value=0;
+ }else{
+  pName.value="";
+  pUnit.value="кг";
+  pPrice.value="";
+  pWarehouse.value="main";
+  pQty.value=0;
+ }
+ form.scrollIntoView({behavior:"smooth"});
+}
+
+function closeProductForm(){
+ document.getElementById("productForm").classList.add("hidden");
+ editId=null;
+}
+
+function saveProduct(){
+ const name=pName.value.trim();
+ const unit=pUnit.value;
+ const price=Number(pPrice.value)||0;
+ const qty=Number(pQty.value)||0;
+ const warehouse=pWarehouse.value;
+
+ if(!name)return alert("Введите название товара");
+ if(price<0||qty<0)return alert("Значения не могут быть отрицательными");
+
+ if(editId){
+  const p=products.find(x=>x.id===editId);
+  if(!p)return;
+  p.name=name;
+  p.unit=unit;
+  p.price=price;
+ }else{
+  const p={
+   id:uid(),name,unit,price,
+   main:warehouse==="main"?qty:0,
+   frozen:warehouse==="frozen"?qty:0
+  };
+  products.push(p);
+  if(qty>0)addHistory("Начальный остаток",p,qty,warehouse,"Добавление товара");
+ }
+ saveDB();
+ closeProductForm();
+ refresh();
+ alert("Товар сохранён");
+}
+
+function renderProducts(){
+ const q=(productSearch.value||"").toLowerCase();
+ const list=products.filter(p=>p.name.toLowerCase().includes(q));
+ productList.innerHTML=list.length?list.map(p=>`
+  <div class="item">
+   <div class="item-title">${safe(p.name)}</div>
+   <div class="muted">Цена: ${p.price} | Ед.: ${p.unit}</div>
+   <p>Основной: <b>${p.main||0} ${p.unit}</b></p>
+   <p>Заморозки: <b>${p.frozen||0} ${p.unit}</b></p>
+   <div class="row">
+    <button class="btnsmall" onclick="openProductForm('${p.id}')">Изменить</button>
+    <button class="btnred btnsmall" onclick="deleteProduct('${p.id}')">Удалить</button>
+   </div>
+  </div>`).join(""):'<div class="empty">Товаров пока нет</div>';
+}
+
+function deleteProduct(id){
+ const p=products.find(x=>x.id===id);
+ if(!p)return;
+ if(!confirm("Удалить товар "+p.name+"?"))return;
+ products=products.filter(x=>x.id!==id);
+ saveDB();refresh();
+}
+
+function updateOperationForm(){
+ const type=opType.value;
+ transferBox.classList.toggle("hidden",type!=="transfer");
+ opDestination.innerHTML=opWarehouse.value==="main"
+ ?'<option value="frozen">Заморозки</option>'
+ :'<option value="main">Основной склад</option>';
+}
+
+opWarehouse.addEventListener("change",updateOperationForm);
+
+function updateProductSelect(){
+ opProduct.innerHTML=products.map(p=>`<option value="${p.id}">${safe(p.name)} (${p.unit})</option>`).join("");
+}
+
+function saveOperation(){
+ const type=opType.value;
+ const id=opProduct.value;
+ const p=products.find(x=>x.id===id);
+ const qty=Number(opQty.value);
+ const warehouse=opWarehouse.value;
+ const destination=opDestination.value;
+ const note=opNote.value.trim();
+
+ if(!p)return alert("Сначала добавьте товар");
+ if(!qty||qty<=0)return alert("Введите правильное количество");
+
+ const sourceKey=warehouse;
+ const destKey=destination;
+
+ if(type==="expense"||type==="transfer"||type==="writeoff"){
+  if((p[sourceKey]||0)<qty)return alert("Недостаточно товара на выбранном складе");
+  p[sourceKey]-=qty;
+ }
+
+ if(type==="income"||type==="return"){
+  p[warehouse]=(p[warehouse]||0)+qty;
+ }
+
+ if(type==="transfer"){
+  if(warehouse===destination)return alert("Выберите другой склад");
+  p[destKey]=(p[destKey]||0)+qty;
+ }
+
+ const names={
+  income:"Приход",
+  expense:"Расход",
+  transfer:"Перемещение",
+  return:"Возврат",
+  writeoff:"Списание"
+ };
+
+ addHistory(names[type],p,qty,warehouse,note,destination);
+ saveDB();
+ opQty.value="";
+ opNote.value="";
+ refresh();
+ alert("Операция сохранена");
+}
+
+function addHistory(type,p,qty,warehouse,note="",destination=""){
+ history.unshift({
+  id:uid(),
+  type,
+  product:p.name,
+  productId:p.id,
+  qty,
+  unit:p.unit,
+  warehouse,
+  destination,
+  note,
+  date:new Date().toISOString()
+ });
+ saveDB();
+}
+
+function safe(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",
+  '"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function warehouseName(w){
+ return w==="main"?"Основной склад":"Заморозки";
+}
+
+function renderHistory(){
+ const q=(historySearch.value||"").toLowerCase();
+ const list=history.filter(h=>
+  (h.product+" "+h.type+" "+h.note).toLowerCase().includes(q)
+ );
+ historyList.innerHTML=list.length?list.map(h=>`
+  <div class="item">
+   <b>${safe(h.type)}</b>
+   <div>${safe(h.product)} — ${h.qty} ${safe(h.unit)}</div>
+   <div class="muted">${warehouseName(h.warehouse)}
+   ${h.destination?" → "+warehouseName(h.destination):""}</div>
+   <div class="muted">${new Date(h.date).toLocaleString("ru-RU")}</div>
+   ${h.note?"<small>"+safe(h.note)+"</small>":""}
+  </div>`).join(""):'<div class="empty">История пуста</div>';
+}
+    </script><script>
+function refresh(){
+ renderProducts();
+ updateProductSelect();
+ renderHistory();
+ updateDashboard();
+ renderReports();
+}
+
+function updateDashboard(){
+ totalProducts.textContent=products.length;
+
+ let main=0,frozen=0;
+ products.forEach(p=>{
+  main+=Number(p.main)||0;
+  frozen+=Number(p.frozen)||0;
+ });
+
+ mainStock.textContent=main.toFixed(2);
+ frozenStock.textContent=frozen.toFixed(2);
+ totalStock.textContent=(main+frozen).toFixed(2);
+
+ homeHistory.innerHTML=history.slice(0,5).map(h=>`
+ <div class="item">
+  <b>${safe(h.type)}</b>
+  <div>${safe(h.product)} — ${h.qty} ${safe(h.unit)}</div>
+  <div class="muted">${new Date(h.date).toLocaleString("ru-RU")}</div>
+ </div>`).join("")||'<div class="empty">Операций пока нет</div>';
+}
+
+function renderReports(){
+ let main=0,frozen=0;
+ products.forEach(p=>{
+  main+=Number(p.main)||0;
+  frozen+=Number(p.frozen)||0;
+ });
+
+ reportContent.innerHTML=`
+ <div class="card">
+  <h3>Общие остатки</h3>
+  <p>Товаров: <b>${products.length}</b></p>
+  <p>Основной склад: <b>${main.toFixed(2)}</b></p>
+  <p>Заморозки: <b>${frozen.toFixed(2)}</b></p>
+  <p>Всего: <b class="green">${(main+frozen).toFixed(2)}</b></p>
+ </div>
+ <h3>Остатки по товарам</h3>
+ ${products.map(p=>`
+ <div class="item">
+  <b>${safe(p.name)}</b>
+  <p>Основной: ${p.main||0} ${p.unit}</p>
+  <p>Заморозки: ${p.frozen||0} ${p.unit}</p>
+ </div>`).join("")||'<div class="empty">Нет товаров</div>'}
+ `;
+}
+
+function exportCSV(){
+ let rows=[["Товар","Ед.изм.","Цена","Основной склад","Заморозки","Всего"]];
+ products.forEach(p=>{
+  rows.push([p.name,p.unit,p.price,p.main||0,p.frozen||0,(Number(p.main)||0)+(Number(p.frozen)||0)]);
+ });
+ let csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\n");
+ let blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ let url=URL.createObjectURL(blob);
+ let a=document.createElement("a");
+ a.href=url;
+ a.download="SALIH_Sklad.csv";
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+function backupData(){
+ const data={products,history,version:1};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="SALIH_Backup.json";
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+function restoreData(event){
+ const file=event.target.files[0];
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const data=JSON.parse(reader.result);
+   if(!Array.isArray(data.products)||!Array.isArray(data.history))
+    throw new Error("Неверный формат файла");
+   products=data.products;
+   history=data.history;
+   saveDB();
+   refresh();
+   alert("Резервная копия восстановлена");
+  }catch(e){
+   alert("Ошибка файла резервной копии");
+  }
+  event.target.value="";
+ };
+ reader.readAsText(file);
+}
+
+refresh();
+showPage("home");
+</script>
+</body>
+</html>
